@@ -115,6 +115,38 @@ let
       fi
     '';
   };
+  # A running server keeps calling into the store paths its config named
+  # (plugin hooks, status scripts, key bindings, default-shell), but a switch
+  # moves ~/.config/tmux/tmux.conf on and `just nix gc` then deletes the old
+  # paths. Register the config the server loaded as a GC root for as long as
+  # the server lives. Roots are named <server pid>-<config>, so a reload adds
+  # one rather than replacing it (tmux-agent-indicator leaves its hooks from
+  # the old path behind on reload), and roots whose server has exited are
+  # dropped. Always silent and exit 0: run-shell shows any output in a pane.
+  tmux-pin-config = pkgs.writeShellApplication {
+    name = "tmux-pin-config";
+    runtimeInputs = [ pkgs.coreutils ];
+    text = ''
+      pid="$1"
+      conf="''${2/#\~/$HOME}"
+      dir="''${XDG_STATE_HOME:-$HOME/.local/state}/tmux/gcroots"
+      export PATH="$PATH:/nix/var/nix/profiles/default/bin:/run/current-system/sw/bin"
+      {
+        mkdir -p "$dir"
+        for link in "$dir"/*; do
+          [ -L "$link" ] || continue
+          name="''${link##*/}"
+          kill -0 "''${name%%-*}" 2>/dev/null || rm -f "$link"
+        done
+        target="$(realpath -e "$conf")"
+        case "$target" in
+          /nix/store/*)
+            nix-store --realise "$target" --add-root "$dir/$pid-''${target##*/}"
+            ;;
+        esac
+      } >/dev/null 2>&1 || true
+    '';
+  };
 in
 {
   options.modules.terminal.tmux = {
@@ -167,6 +199,10 @@ in
         extraConfig = ''
           # Reload the config file
           bind r source-file ~/.config/tmux/tmux.conf \; display "Reloaded!"
+
+          # Keep this config's store paths alive while the server runs; see
+          # tmux-pin-config
+          run-shell -b "${tmux-pin-config}/bin/tmux-pin-config '#{pid}' '#{current_file}'"
 
           # Shorten the repeat-time window for rapid-fire binds (e.g. resize-pane)
           set -g repeat-time 300
