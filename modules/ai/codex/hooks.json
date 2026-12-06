@@ -1,0 +1,118 @@
+{
+  "hooks": {
+    "PermissionRequest": [
+      {
+        "hooks": [
+          {
+            "command": "workmux set-window-status waiting",
+            "type": "command"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "command": "\"$HOME/.tmux/plugins/tmux-agent-indicator\"/scripts/agent-state.sh --agent codex --state needs-input",
+            "statusMessage": "tmux: codex needs input",
+            "type": "command"
+          },
+          {
+            "command": "[ -n \"$TMUX_PANE\" ] && tmux set-option -p -t \"$TMUX_PANE\" @pstate needs-input || true",
+            "statusMessage": "tmux: mark pane needs-input",
+            "type": "command"
+          }
+        ],
+        "matcher": "*"
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "workmux set-window-status working",
+            "type": "command"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "command": "workmux register-agent",
+            "type": "command"
+          }
+        ],
+        "matcher": "startup|resume|clear"
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "command": "workmux set-window-status done",
+            "type": "command"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "command": "\"$HOME/.tmux/plugins/tmux-agent-indicator\"/scripts/agent-state.sh --agent codex --state done",
+            "statusMessage": "tmux: codex done",
+            "type": "command"
+          },
+          {
+            "command": "[ -n \"$TMUX_PANE\" ] && tmux set-option -p -t \"$TMUX_PANE\" @pstate done || true",
+            "statusMessage": "tmux: mark pane done",
+            "type": "command"
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "command": "workmux set-window-status working",
+            "type": "command"
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "command": "workmux set-window-status working",
+            "type": "command"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "command": "workmux set-window-status working",
+            "type": "command"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "command": "\"$HOME/.tmux/plugins/tmux-agent-indicator\"/scripts/agent-state.sh --agent codex --state running",
+            "statusMessage": "tmux: codex running",
+            "type": "command"
+          },
+          {
+            "command": "[ -n \"$TMUX_PANE\" ] && tmux set-option -p -t \"$TMUX_PANE\" @pstate \"\" || true",
+            "statusMessage": "tmux: clear pane marker",
+            "type": "command"
+          }
+        ]
+      }
+    ]
+  }
+}
