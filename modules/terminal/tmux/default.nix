@@ -43,11 +43,19 @@ let
     };
     # Upstream resets a pane by writing window-style "bg=default" on it, which
     # shadows the global window-style (the dim below); unset it instead.
+    # It also recognises its own hooks, to drop them before registering again,
+    # by its install directory — a store path that changes on every switch, so
+    # a reload after one left the old hooks in place and doubled them. Match
+    # on the part of the path that stays the same instead.
     postPatch = ''
       substituteInPlace scripts/agent-state.sh scripts/pane-focus-in.sh scripts/reset_all.sh \
         --replace-fail \
           'set-option -p -t "$pane_id" window-style "bg=default"' \
           'set-option -p -u -t "$pane_id" window-style'
+      substituteInPlace agent-indicator.tmux \
+        --replace-fail \
+          'local match="''${3:-$CURRENT_DIR}"' \
+          'local match="''${3:-tmux-agent-indicator/scripts/}"'
     '';
   };
   # Relaunches Claude Code / Codex in their original panes with the same
@@ -120,9 +128,10 @@ let
   # moves ~/.config/tmux/tmux.conf on and `just nix gc` then deletes the old
   # paths. Register the config the server loaded as a GC root for as long as
   # the server lives. Roots are named <server pid>-<config>, so a reload adds
-  # one rather than replacing it (tmux-agent-indicator leaves its hooks from
-  # the old path behind on reload), and roots whose server has exited are
-  # dropped. Always silent and exit 0: run-shell shows any output in a pane.
+  # one rather than replacing it (panes opened before the reload still carry
+  # the old paths, e.g. TMUX_AGENT_INDICATOR_DIR), and roots whose server has
+  # exited are dropped. Always silent and exit 0: run-shell shows any output
+  # in a pane.
   tmux-pin-config = pkgs.writeShellApplication {
     name = "tmux-pin-config";
     runtimeInputs = [ pkgs.coreutils ];
