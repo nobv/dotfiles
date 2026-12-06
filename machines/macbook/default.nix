@@ -231,6 +231,7 @@
       ghostty.enable = true;
       iTerm2.enable = false;
       lf.enable = true;
+      rex.enable = true;
       starship.enable = true;
       tmux.enable = true;
       wezterm.enable = false;
