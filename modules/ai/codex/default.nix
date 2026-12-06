@@ -11,6 +11,7 @@ with lib;
 let
   cfg = config.modules.ai.codex;
   codexHome = "/Users/${username}/.codex";
+  dotfilesPath = "/Users/${username}/.dotfiles";
 in
 {
   options.modules.ai.codex = {
@@ -86,7 +87,21 @@ in
       in
       {
         home.file = mkMerge (
-          mapAttrsToList (_: profile: {
+          [
+            {
+              # Unlike config.toml, Codex only writes hooks.json when importing
+              # hooks from another agent, so it is tracked here. Out-of-store,
+              # so writes by that import, workmux or tmux-agent-indicator's
+              # install.sh land in the repo. Hook approvals live in
+              # config.toml's [hooks.state], keyed by this path as written (the
+              # symlink is not resolved) and each hook's position, with a hash
+              # of its definition: editing a hook here makes Codex ask to
+              # approve that hook again in /hooks.
+              ".codex/hooks.json".source =
+                config.lib.file.mkOutOfStoreSymlink "${dotfilesPath}/modules/ai/codex/hooks.json";
+            }
+          ]
+          ++ mapAttrsToList (_: profile: {
             # Codex rewrites config.toml at runtime (atomic replace turns the
             # symlink into a real file), so like Claude's settings.json it
             # collides on every activation. force = true re-links without a
