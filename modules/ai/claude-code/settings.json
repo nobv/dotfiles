@@ -164,6 +164,6 @@
   "theme": "dark",
   "editorMode": "vim",
   "autoCompactEnabled": true,
-  "teammateMode": "tmux",
+  "teammateMode": "in-process",
   "agentPushNotifEnabled": true
 }
