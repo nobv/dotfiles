@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 
-# The `battery` CLI holds this machine at 80% by flipping an SMC charging bit, so
-# "plugged in" and "charging" are different states. pmset only knows the former —
-# without `battery status`, a deliberate hold reads as a fault.
+# macOS's own charge limit (System Settings > Battery) holds the battery below
+# full, so "plugged in" and "charging" are different states. pmset tells them
+# apart ("charging" vs "AC attached; not charging"), and `pmset -g battlimit`
+# lists the limit — but only while on AC power.
 
 source "$(dirname "$0")/../colors.sh"
 source "$(dirname "$0")/../stacked.sh"
 
 power="$(pmset -g batt)"
-smc="$(battery status 2>/dev/null)"
 
 pct="$(printf '%s' "$power" | grep -o '[0-9]\{1,3\}%' | head -1 | tr -d '%')"
 
@@ -25,15 +25,16 @@ if [ -z "$pct" ]; then
 else
   # Absent for a few minutes after waking or plugging in.
   estimate="$(printf '%s' "$power" | grep -o '[0-9]\{1,2\}:[0-9]\{2\}' | head -1)"
-  ceiling="$(printf '%s' "$smc" | sed -n 's/.*maintained at \([0-9]*\)%.*/\1/p' | head -1)"
 
   case "$power" in
     *"AC Power"*) on_ac=1 ;;
     *) on_ac=0 ;;
   esac
-  case "$smc" in
-    *"smc charging enabled"*) smc_allows=1 ;;
-    *) smc_allows=0 ;;
+  # "not charging" contains "charging", so it has to be ruled out first.
+  case "$power" in
+    *"not charging"*) charging=0 ;;
+    *"; charging;"* | *"finishing charge"*) charging=1 ;;
+    *) charging=0 ;;
   esac
 
   # pmset reports the same "H:MM" shape for both directions, so the word matters:
@@ -43,7 +44,7 @@ else
     top="${estimate:+$estimate left}"
     top="${top:-—}"
     if [ "$pct" -le 20 ]; then cap="$RED"; else cap="$YELLOW"; fi
-  elif [ "$smc_allows" = 1 ]; then
+  elif [ "$charging" = 1 ]; then
     icon="$ICON_BATT_CHARGE"
     cap="$GREEN"
     top="${estimate:+$estimate to full}"
@@ -51,7 +52,8 @@ else
   else
     icon="$ICON_BATT_HOLD"
     cap="$CYAN"
-    top="hold ${ceiling:-?}%"
+    ceiling="$(pmset -g battlimit 2>/dev/null | sed -n 's/.*chargeSocLimitSoc = \([0-9]*\);.*/\1/p' | head -1)"
+    top="hold${ceiling:+ ${ceiling}%}"
   fi
 
   label="${pct}%"
