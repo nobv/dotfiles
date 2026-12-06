@@ -202,7 +202,6 @@
     # Utilities
     utilities = {
       alt-tab.enable = true;
-      battery.enable = true;
       cleanshot.enable = true;
       deskpad.enable = true;
       flux.enable = true;

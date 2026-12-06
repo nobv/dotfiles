@@ -245,7 +245,6 @@
       appcleaner.enable = true;
       aqua-voice.enable = true;
       bartender.enable = true;
-      battery.enable = true;
       cleanshot.enable = true;
       deskpad.enable = true;
       flux.enable = true;
