@@ -1,6 +1,7 @@
--- Moving focus between panes, like vim-tmux-navigator in tmux. keys.lua binds
--- ctrl+h/j/k/l to M.key; nvim at the edge of its splits calls the
--- navigate_pane action (modules/editors/neovim/after/plugin/rex-navigator.lua).
+-- Moving focus between panes the way tmux's select-pane does, and so
+-- vim-tmux-navigator. keys.lua binds ctrl+h/j/k/l to M.key; nvim at the edge
+-- of its splits calls the navigate_pane action
+-- (modules/editors/neovim/after/plugin/rex-navigator.lua).
 
 local terminal = require("terminal")
 
@@ -13,7 +14,8 @@ local EPSILON = 1e-6
 ------------------------------------------------------------------------
 -- A layout node is either { rect, block_id } or { rect, split = { direction,
 -- ratio, before, after } }. A rect is { x, y, width, height } in fractions
--- of the window, for tiled and floating layers alike.
+-- of the window, for tiled and floating layers alike. Zoom leaves the rects
+-- as they are.
 
 local function blocks_in(node, out)
   out = out or {}
@@ -47,14 +49,39 @@ local function rect_of(layer, block_id)
   end
 end
 
+local function overlap(r, s, i)
+  return math.min(r[i] + r[i + 2], s[i] + s[i + 2]) - math.max(r[i], s[i])
+end
+
+-- Whether key a sorts before key b, treating values within EPSILON as equal.
+local function before(a, b)
+  if not b then
+    return true
+  end
+  for i = 1, #a do
+    if math.abs(a[i] - b[i]) > EPSILON then
+      return a[i] < b[i]
+    end
+  end
+  return false
+end
+
 ------------------------------------------------------------------------
--- Moving focus
+-- Where to go
 ------------------------------------------------------------------------
--- In the tiled layout this is Rex's own directional focus, wrapping at the
--- edge as tmux's select-pane does. Rex's directional focus never enters a
--- floating pane, and leaves one only for a pane lying wholly on that side
--- (wrapping from a float jumps the wrong way), so from a float the nearest
--- tiled pane in that direction is picked here instead.
+-- Rex's own directional focus differs from tmux: it wraps sideways when
+-- nothing lies that way (ctrl+k in a single row goes to another pane), and it
+-- counts floating panes. So the target is worked out here from the layout,
+-- following tmux 3.8:
+--   * From a tiled pane only tiled panes count. Focus goes to the nearest
+--     pane on that side whose span overlaps this one across the move. With
+--     none it wraps to the far side, and when that finds only this pane it
+--     stays put.
+--   * When several panes qualify, the one used most recently wins, as in
+--     tmux, so ctrl+h then ctrl+l comes back to the same pane.
+--   * tmux doesn't move out of a floating pane; here focus goes to another
+--     pane of the float that way, else the nearest tiled pane in that
+--     direction, else the pane under the float.
 
 local AXES = {
   left = { axis = 1, sign = -1 },
@@ -63,9 +90,39 @@ local AXES = {
   down = { axis = 2, sign = 1 },
 }
 
--- The tiled pane to go to from a float's pane: the nearest one whose centre
--- lies in the direction, preferring panes level with it; when there is none,
--- the pane under it.
+-- When focus last left or reached each pane through here, for tmux's
+-- most-recent rule. It starts empty on every config load.
+local used, clock = {}, 0
+local function touch(block_id)
+  clock = clock + 1
+  used[block_id] = clock
+end
+
+-- The pane among nodes nearest to `from` in direction, on that side and
+-- overlapping it across the move; nil when there is none.
+local function nearest(nodes, from, direction, recent)
+  local a, sign = AXES[direction].axis, AXES[direction].sign
+  local p = 3 - a
+  local edge = sign > 0 and from[a] + from[a + 2] or from[a]
+  local best, best_key
+  for _, node in ipairs(nodes) do
+    local r = node.rect
+    local near = sign > 0 and r[a] or r[a] + r[a + 2]
+    local gap = (near - edge) * sign
+    local span = overlap(r, from, p)
+    if gap > -EPSILON and span > EPSILON then
+      local key = { gap, -(recent[node.block_id] or 0), -span, r[p] }
+      if before(key, best_key) then
+        best, best_key = node.block_id, key
+      end
+    end
+  end
+  return best
+end
+
+-- From a floating pane with nothing of its own float that way: the nearest
+-- tiled pane whose centre lies in the direction, preferring panes level with
+-- it; when there is none, the pane under it.
 local function tiled_target(window, from, direction)
   local tiled
   for _, layer in ipairs(window.layers or {}) do
@@ -82,9 +139,6 @@ local function tiled_target(window, from, direction)
   local function centre(r, i)
     return r[i] + r[i + 2] / 2
   end
-  local function overlap(r, s, i)
-    return math.min(r[i] + r[i + 2], s[i] + s[i + 2]) - math.max(r[i], s[i])
-  end
 
   local best, best_key
   for _, node in ipairs(blocks_in(tiled.layout or {})) do
@@ -99,14 +153,7 @@ local function tiled_target(window, from, direction)
         math.max(0, (near - edge) * sign),
         ahead,
       }
-      local better = not best_key
-      for i = 1, #key do
-        if better or key[i] ~= best_key[i] then
-          better = better or key[i] < best_key[i]
-          break
-        end
-      end
-      if better then
+      if before(key, best_key) then
         best, best_key = node.block_id, key
       end
     end
@@ -125,37 +172,77 @@ local function tiled_target(window, from, direction)
   return under
 end
 
-local function move_focus(block_id, direction)
+-- The pane to focus when moving from block_id in direction, or nil to stay.
+-- Pure: it reads only view and recent (block_id -> when last used), so tests
+-- can call it with a made-up layout.
+function M.target(view, block_id, direction, recent)
+  recent = recent or used
   if not AXES[direction] then
-    return
+    return nil
   end
-  local view = rex.session.view({})
   local window, layer = locate(view, block_id)
-  if not (layer and layer.kind == "floating") then
-    rex.session.focus_direction({ direction = direction, wrap = true })
-    return
+  local from = layer and rect_of(layer, block_id)
+  if not from then
+    return nil
   end
-  -- Another pane of the float, or a tiled pane wholly on that side.
-  rex.session.focus_direction({ direction = direction, wrap = false })
-  local now = locate(rex.session.view({}), block_id)
-  if now and now.focused_block_id ~= block_id then
-    return
+  local nodes = blocks_in(layer.layout or {})
+  local to = nearest(nodes, from, direction, recent)
+  if not to and layer.kind == "floating" then
+    to = tiled_target(window, from, direction)
+  elseif not to then
+    -- Wrap: look from just beyond the opposite edge of the window.
+    local a, sign = AXES[direction].axis, AXES[direction].sign
+    local far = { from[1], from[2], from[3], from[4] }
+    far[a] = sign > 0 and 0 or 1
+    far[a + 2] = 0
+    to = nearest(nodes, far, direction, recent)
   end
-  local from = rect_of(layer, block_id)
-  local target = from and tiled_target(window, from, direction)
-  if target then
-    rex.session.focus_block({ block_id = target })
+  if to == block_id then
+    return nil
   end
+  return to
 end
 
--- For nvim at the edge of its splits: `rex do navigate_pane direction=left`.
+-- Move focus from block_id, as select-pane -t <block_id> does. Moving focus
+-- ends a zoom, as in tmux. Returns the pane focused, or nil.
+local function move_focus(view, block_id, direction)
+  local to = M.target(view, block_id, direction)
+  if to then
+    touch(block_id)
+    rex.session.focus_block({ block_id = to })
+    touch(to)
+  end
+  return to
+end
+
+-- nvim takes some 40 ms to hand a key over, so when ctrl+l is pressed twice
+-- quickly in nvim both keys can reach it before focus moves, and it asks
+-- twice from its own pane. The last move it asked for is kept so that the
+-- second request goes on from where the first left focus, as two presses do
+-- in tmux.
+local asked
+
+-- For nvim at the edge of its splits: `rex do navigate_pane direction=left
+-- block_id=$REX_BLOCK`. It moves from that pane, as vim-tmux-navigator's
+-- select-pane -t $TMUX_PANE does, even if focus has moved on since (by the
+-- mouse, say), except to finish a quick second press as above.
 rex.action({
   name = "navigate_pane",
   title = "Navigate Pane",
-  description = "Move focus to the pane in a direction, leaving a floating pane for the tiled layout.",
+  description = "Move focus to the pane in a direction, as tmux's select-pane does.",
   args = { direction = "string", block_id = "string?" },
   run = function(ctx, args)
-    move_focus(args.block_id or ctx.block_id, args.direction)
+    local block_id = args.block_id or ctx.block_id
+    local view = rex.session.view({})
+    local window = locate(view, block_id)
+    local from = block_id
+    if asked and asked.from == block_id and window and asked.to == window.focused_block_id then
+      from = asked.to
+    end
+    local to = move_focus(view, from, args.direction)
+    if to then
+      asked = { from = block_id, to = to }
+    end
   end,
 })
 
@@ -216,14 +303,15 @@ end
 
 -- The function to bind to a key for a direction: it leaves the key to the
 -- program when that navigates by itself (returning false passes it on), and
--- otherwise moves focus.
+-- otherwise moves focus. With nowhere to go it still takes the key, as tmux
+-- does, so ctrl+j never reaches the shell as a newline.
 function M.key(direction)
   return function(ctx)
     local block_id = ctx.block_id
     if not block_id or foreground_navigates_itself(block_id) then
       return false
     end
-    move_focus(block_id, direction)
+    move_focus(rex.session.view({}), block_id, direction)
     return true
   end
 end
