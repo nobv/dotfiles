@@ -34,6 +34,15 @@ let
     # arrival order stays legible when several worktrees run in parallel.
     window_placement: rightmost
 
+    # Start the agent in the first pane so `workmux add -p` can hand it a
+    # prompt; the default layout ran only a shell and `clear`, and -p failed.
+    # Same layout as this repo's .workmux.yaml.
+    panes:
+      - command: <agent>
+        focus: true
+      - split: horizontal
+        size: 20
+
     # dracula owns window-status-format; @workmux_status is embedded there
     # explicitly instead (modules/terminal/tmux).
     status_format: false
