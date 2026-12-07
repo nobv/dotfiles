@@ -1,8 +1,7 @@
 -- Neovim side of christoomey/vim-tmux-navigator: provides the :TmuxNavigate*
--- commands that vim-herdr-navigation's nvim.lua (loaded from
--- config/keymaps.lua) calls at a split edge when inside tmux ($TMUX set and
--- no $HERDR_PANE_ID). Mappings are disabled so vim-herdr-navigation keeps
--- ownership of <C-h/j/k/l> in both multiplexers.
+-- commands that config/keymaps.lua maps <C-h/j/k/l> to. Its own mappings are
+-- disabled so that keymaps.lua sets them after LazyVim's defaults, and the
+-- Rex handoff (after/plugin/rex-navigator.lua) can replace them inside Rex.
 return {
   {
     "christoomey/vim-tmux-navigator",
