@@ -176,7 +176,7 @@
       d2.enable = true;
       daisydisk.enable = true;
       day-one.enable = false;
-      drafts.enable = false;
+      drafts.enable = true;
       fantastical.enable = false;
       heptabase.enable = true;
       japanese-dictionary.enable = false;
