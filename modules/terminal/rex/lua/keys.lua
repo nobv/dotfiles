@@ -3,9 +3,9 @@
 
 local navigate = require("navigate")
 
--- ctrl+h/j/k/l: move between panes without a prefix, like vim-tmux-navigator.
--- The key goes to nvim, fzf or tmux instead when one of them is in front
--- (navigate.lua).
+-- ctrl+h/j/k/l: move between panes without a prefix, like vim-tmux-navigator,
+-- following tmux's select-pane (navigate.lua). The key goes to nvim, fzf or
+-- tmux instead when one of them is in front.
 for key, direction in pairs({ h = "left", j = "down", k = "up", l = "right" }) do
   rex.bind("ctrl+" .. key, navigate.key(direction))
 end
@@ -14,6 +14,11 @@ end
 -- twice to send one to the program (tmux's send-prefix), e.g. for the shell's
 -- beginning-of-line or the prefix of a tmux attached inside a Rex tab.
 rex.bind("ctrl+a>ctrl+a", "pane.send_key", { key = "ctrl+a" })
+
+-- ctrl+a ctrl+l: send ctrl+l to the program, since ctrl+l alone moves between
+-- panes (vim-tmux-navigator's `bind C-l send-keys C-l`), e.g. to clear the
+-- shell.
+rex.bind("ctrl+a>ctrl+l", "pane.send_key", { key = "ctrl+l" })
 
 -- ctrl+a | and ctrl+a -: split side by side, or one above the other
 -- (split.lua).
