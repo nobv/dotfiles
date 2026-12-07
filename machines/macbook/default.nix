@@ -38,18 +38,18 @@
     communication = {
       beeper.enable = false;
       deepl.enable = false;
-      discord.enable = true;
+      discord.enable = false;
       line.enable = true;
       messenger.enable = true;
       readdle-spark.enable = false;
       slack.enable = true;
       telegram.enable = false;
-      zoom.enable = true;
+      zoom.enable = false;
     };
 
     design = {
-      blender.enable = true;
-      figma.enable = true;
+      blender.enable = false;
+      figma.enable = false;
     };
 
     # Development tools
@@ -73,9 +73,9 @@
         };
         jq.enable = true;
         mo.enable = true;
-        navi.enable = true;
+        navi.enable = false;
         openspec.enable = true;
-        parallel.enable = true;
+        parallel.enable = false;
         peco.enable = true;
         procs.enable = true;
         ripgrep.enable = true;
@@ -83,11 +83,11 @@
         zoxide.enable = true;
       };
       data-and-protocol = {
-        dbeaver-community.enable = true;
+        dbeaver-community.enable = false;
         httpie.enable = false;
-        k6.enable = true;
-        mkcert.enable = true;
-        pgformatter.enable = true;
+        k6.enable = false;
+        mkcert.enable = false;
+        pgformatter.enable = false;
         postman.enable = false;
       };
 
@@ -136,7 +136,7 @@
       vim.enable = false;
       vscode.enable = false;
       xcode.enable = true;
-      zed.enable = true;
+      zed.enable = false;
     };
 
     # Programming languages
@@ -176,7 +176,7 @@
       d2.enable = true;
       daisydisk.enable = true;
       day-one.enable = false;
-      drafts.enable = true;
+      drafts.enable = false;
       fantastical.enable = false;
       heptabase.enable = true;
       japanese-dictionary.enable = false;
@@ -201,9 +201,9 @@
         enable = true;
         shellPlugins.enable = true;
       };
-      trivy.enable = true;
+      trivy.enable = false;
       wireguard.enable = true;
-      wireshark.enable = true;
+      wireshark.enable = false;
       tailscale-app.enable = true;
     };
 
@@ -222,7 +222,7 @@
         enable = true;
         toggle.enable = true;
       };
-      utm.enable = true;
+      utm.enable = false;
     };
 
     # Terminal configuration
@@ -244,26 +244,26 @@
       alt-tab.enable = true;
       appcleaner.enable = true;
       aqua-voice.enable = true;
-      bartender.enable = true;
+      bartender.enable = false;
       cleanshot.enable = true;
-      deskpad.enable = true;
+      deskpad.enable = false;
       flux.enable = true;
       google-drive.enable = true;
       google-japanese-ime.enable = true;
       insta360-link-controller.enable = true;
-      istat-menus.enable = true;
+      istat-menus.enable = false;
       karabiner-elements.enable = true;
       kensingtonworks.enable = true;
       leader-key.enable = false;
       logi-options-plus.enable = true;
       meetingbar.enable = true;
       mos.enable = true;
-      sanebar.enable = true;
-      spotify.enable = true;
+      sanebar.enable = false;
+      spotify.enable = false;
       textsniper.enable = false;
       thaw.enable = false;
       the-unarchiver.enable = true;
-      typeless.enable = true;
+      typeless.enable = false;
       yoink.enable = true;
       zappy.enable = false;
     };

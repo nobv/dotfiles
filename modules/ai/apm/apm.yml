@@ -15,16 +15,6 @@ dependencies:
     - shadcn-ui/ui/skills/shadcn#731e6dd
     - vercel-labs/agent-skills/skills/react-best-practices#7defe2d
     - vercel-labs/next-skills/skills/next-best-practices#dc1de9c
-    # cmux CLI control skills (drive workspaces, browser surface, socket API)
-    - manaflow-ai/cmux/skills/cmux#39df334
-    - manaflow-ai/cmux/skills/cmux-workspace#39df334
-    - manaflow-ai/cmux/skills/cmux-browser#39df334
-    - manaflow-ai/cmux/skills/cmux-socket-policy#39df334
-    - manaflow-ai/cmux/skills/cmux-keyboard-shortcuts#39df334
-    - manaflow-ai/cmux/skills/cmux-settings#39df334
-    - manaflow-ai/cmux/skills/cmux-customization#39df334
-    - manaflow-ai/cmux/skills/cmux-markdown#39df334
-    - manaflow-ai/cmux/skills/cmux-diagnostics#39df334
     # grilling: relentlessly stress-test a plan/design before building
     - mattpocock/skills/skills/productivity/grilling#1445797
     # Feature-Sliced Design v2.1 methodology skill (fsd.how)
