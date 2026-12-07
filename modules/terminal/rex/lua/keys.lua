@@ -22,3 +22,7 @@ rex.bind("ctrl+a>-", "split_pane_here", { direction = "vertical" })
 
 -- ctrl+a x: close the pane after asking (close.lua).
 rex.bind("ctrl+a>x", "close_pane_confirm")
+
+-- ctrl+a z: zoom the pane to fill the window, or back (tmux's resize-pane -Z).
+-- As in tmux, moving to another pane while zoomed unzooms.
+rex.bind("ctrl+a>z", "pane.zoom")
