@@ -4,16 +4,16 @@
 -- splits and asks Rex to move focus when no split lies that way, through the
 -- navigate_pane action. Like vim-tmux-navigator's `select-pane -t $TMUX_PANE`,
 -- it moves from this pane even if focus has moved on since, and follows
--- tmux's select-pane as Rex's own ctrl+h/j/k/l do. Inside tmux (also one
--- running in a Rex tab) vim-tmux-navigator stays in charge.
+-- tmux's select-pane as Rex's own ctrl+h/j/k/l do. Inside tmux or herdr their
+-- own navigation stays in charge.
 --
 -- The LazyVim config (lvim) loads this same file from its keymaps.lua, after
--- its vim-tmux-navigator mappings.
+-- vim-herdr-navigation's mappings, which hand the edge only to herdr or tmux.
 local function set(name)
   local value = vim.env[name]
   return value ~= nil and value ~= ""
 end
-if set("TMUX") or not set("REX_BLOCK") then
+if set("TMUX") or set("HERDR_PANE_ID") or not set("REX_BLOCK") then
   return
 end
 
