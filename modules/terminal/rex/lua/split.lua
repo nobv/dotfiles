@@ -19,9 +19,8 @@ rex.action({
       return
     end
     local block = { flavor = terminal.ID .. ".shell" }
-    local info = terminal.process(anchor)
-    local cwd = info and info.foreground and info.foreground.cwd
-    if cwd and cwd ~= "" then
+    local cwd = terminal.cwd(anchor)
+    if cwd then
       block.options = { cwd = cwd }
     end
     local r = rex.session.new_split({
