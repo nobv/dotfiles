@@ -20,6 +20,14 @@ rex.bind("ctrl+a>ctrl+a", "pane.send_key", { key = "ctrl+a" })
 -- shell.
 rex.bind("ctrl+a>ctrl+l", "pane.send_key", { key = "ctrl+l" })
 
+-- ctrl+a h/j/k/l: move between panes like ctrl+h/j/k/l, but never handing
+-- the key to the program, as tmux's prefix h/j/k/l. The way out of a pane
+-- whose program keeps ctrl+h/j/k/l and never hands the edge back: fzf, a
+-- plain vim, `nvim --clean`.
+for key, direction in pairs({ h = "left", j = "down", k = "up", l = "right" }) do
+  rex.bind("ctrl+a>" .. key, "navigate_pane", { direction = direction })
+end
+
 -- ctrl+a | and ctrl+a -: split side by side, or one above the other
 -- (split.lua).
 rex.bind("ctrl+a>shift+\\", "split_pane_here", { direction = "horizontal" })
