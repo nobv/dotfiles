@@ -18,8 +18,12 @@ if set("TMUX") or set("HERDR_PANE_ID") or not set("REX_BLOCK") then
 end
 
 -- Rex puts its own CLI's directory in REX_BIN_DIR; PATH is the fallback.
-local rex = set("REX_BIN_DIR") and vim.env.REX_BIN_DIR .. "/rex" or "rex"
+local rex = set("REX_BIN_DIR") and vim.env.REX_BIN_DIR .. "/rex" or ""
 if vim.fn.executable(rex) == 0 then
+  rex = "rex"
+end
+if vim.fn.executable(rex) == 0 then
+  vim.notify("Rex pane navigation is off: no rex command found", vim.log.levels.WARN)
   return
 end
 
@@ -41,8 +45,9 @@ for key, direction in pairs({ h = "left", j = "down", k = "up", l = "right" }) d
       { rex, "do", "navigate_pane", "direction=" .. direction, "block_id=" .. vim.env.REX_BLOCK },
       { text = true },
       function(r)
-        if r.code ~= 0 then
-          fail(vim.trim(r.stderr ~= "" and r.stderr or ("rex exited with " .. r.code)))
+        if r.code ~= 0 or r.signal ~= 0 then
+          local why = r.signal ~= 0 and ("rex was stopped by signal " .. r.signal) or ("rex exited with " .. r.code)
+          fail(vim.trim((r.stderr or "") ~= "" and r.stderr or why))
         end
       end
     )
