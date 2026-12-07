@@ -3,9 +3,12 @@
 -- (modules/terminal/rex/lua/navigate.lua), so nvim moves between its own
 -- splits and asks Rex to move focus when no split lies that way, through the
 -- navigate_pane action. It moves focus the same way Rex's ctrl+h/j/k/l do
--- (wrapping at the edge and leaving a floating pane). Inside tmux (also when
--- tmux runs in a Rex tab) vim-tmux-navigator's own mappings stay in charge.
-if vim.env.TMUX or not vim.env.REX_BLOCK or vim.fn.executable("rex") == 0 then
+-- (wrapping at the edge and leaving a floating pane). Inside tmux or herdr
+-- (also when one runs in a Rex tab) their own navigation stays in charge.
+--
+-- The LazyVim config (lvim) loads this same file from its keymaps.lua, after
+-- vim-herdr-navigation's mappings, which hand the edge only to herdr or tmux.
+if vim.env.TMUX or vim.env.HERDR_PANE_ID or not vim.env.REX_BLOCK or vim.fn.executable("rex") == 0 then
   return
 end
 

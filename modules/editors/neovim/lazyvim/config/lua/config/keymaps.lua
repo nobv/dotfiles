@@ -8,3 +8,11 @@ local herdr_nav = vim.fn.stdpath("data") .. "/lazy/vim-herdr-navigation/editor/n
 if (vim.uv or vim.loop).fs_stat(herdr_nav) then
   dofile(herdr_nav)
 end
+
+-- Inside Rex (outside tmux and herdr), hand the split edge to Rex instead,
+-- with the file the plain nvim config loads from after/plugin. The path is
+-- found through this config's link into the repo.
+local rex_nav = vim.fn.resolve(vim.fn.stdpath("config")) .. "/../../after/plugin/rex-navigator.lua"
+if (vim.uv or vim.loop).fs_stat(rex_nav) then
+  dofile(rex_nav)
+end
