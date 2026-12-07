@@ -15,4 +15,6 @@ end
 local rex_nav = vim.fn.resolve(vim.fn.stdpath("config")) .. "/../../after/plugin/rex-navigator.lua"
 if (vim.uv or vim.loop).fs_stat(rex_nav) then
   dofile(rex_nav)
+elseif (vim.env.REX_BLOCK or "") ~= "" then
+  vim.notify("Rex pane navigation is off: " .. rex_nav .. " not found", vim.log.levels.WARN)
 end
