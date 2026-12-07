@@ -17,7 +17,10 @@ rex.action({
     end
     local answer = rex.ui.pick({ title = "Close this pane?", items = { "No", "Yes" } })
     if answer == "Yes" then
-      rex.call("block.close", { session_id = ctx.session_id, block_id = block_id })
+      local ok, err = rex.call("block.close", { session_id = ctx.session_id, block_id = block_id })
+      if not ok then
+        error(err)
+      end
     end
   end,
 })

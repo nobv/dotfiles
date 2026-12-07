@@ -78,7 +78,11 @@ end
 --     none it wraps to the far side, and when that finds only this pane it
 --     stays put.
 --   * When several panes qualify, the one used most recently wins, as in
---     tmux, so ctrl+h then ctrl+l comes back to the same pane.
+--     tmux, so ctrl+h then ctrl+l comes back to the same pane. Rex can't
+--     tell a config when focus moves, so "used" here means moved to or from
+--     with these keys, or made by ctrl+a | or -; a click doesn't count.
+--     Among panes never used, the first in layout order wins, as tmux takes
+--     the first in its pane list.
 --   * tmux doesn't move out of a floating pane; here focus goes to another
 --     pane of the float that way, else the nearest tiled pane in that
 --     direction, else the pane under the float.
@@ -93,10 +97,11 @@ local AXES = {
 -- When focus last left or reached each pane through here, for tmux's
 -- most-recent rule. It starts empty on every config load.
 local used, clock = {}, 0
-local function touch(block_id)
+function M.touch(block_id)
   clock = clock + 1
   used[block_id] = clock
 end
+local touch = M.touch
 
 -- The pane among nodes nearest to `from` in direction, on that side and
 -- overlapping it across the move; nil when there is none.
@@ -105,13 +110,12 @@ local function nearest(nodes, from, direction, recent)
   local p = 3 - a
   local edge = sign > 0 and from[a] + from[a + 2] or from[a]
   local best, best_key
-  for _, node in ipairs(nodes) do
+  for i, node in ipairs(nodes) do
     local r = node.rect
     local near = sign > 0 and r[a] or r[a] + r[a + 2]
     local gap = (near - edge) * sign
-    local span = overlap(r, from, p)
-    if gap > -EPSILON and span > EPSILON then
-      local key = { gap, -(recent[node.block_id] or 0), -span, r[p] }
+    if gap > -EPSILON and overlap(r, from, p) > EPSILON then
+      local key = { gap, -(recent[node.block_id] or 0), i }
       if before(key, best_key) then
         best, best_key = node.block_id, key
       end
@@ -204,14 +208,19 @@ function M.target(view, block_id, direction, recent)
 end
 
 -- Move focus from block_id, as select-pane -t <block_id> does. Moving focus
--- ends a zoom, as in tmux. Returns the pane focused, or nil.
+-- ends a zoom, as in tmux. Returns the pane focused, nil when there is
+-- nowhere to go, or nil and Rex's error.
 local function move_focus(view, block_id, direction)
   local to = M.target(view, block_id, direction)
-  if to then
-    touch(block_id)
-    rex.session.focus_block({ block_id = to })
-    touch(to)
+  if not to then
+    return nil
   end
+  local ok, err = rex.session.focus_block({ block_id = to })
+  if not ok then
+    return nil, err
+  end
+  touch(block_id)
+  touch(to)
   return to
 end
 
@@ -219,7 +228,8 @@ end
 -- quickly in nvim both keys can reach it before focus moves, and it asks
 -- twice from its own pane. The last move it asked for is kept so that the
 -- second request goes on from where the first left focus, as two presses do
--- in tmux.
+-- in tmux. Only within a second, so that an old request is not taken for a
+-- second press.
 local asked
 
 -- For nvim at the edge of its splits: `rex do navigate_pane direction=left
@@ -233,15 +243,25 @@ rex.action({
   args = { direction = "string", block_id = "string?" },
   run = function(ctx, args)
     local block_id = args.block_id or ctx.block_id
-    local view = rex.session.view({})
+    local view, err = rex.session.view({})
+    if not view then
+      error(err)
+    end
     local window = locate(view, block_id)
+    if not window then
+      error("no such pane: " .. tostring(block_id))
+    end
     local from = block_id
-    if asked and asked.from == block_id and window and asked.to == window.focused_block_id then
+    if asked and asked.from == block_id and asked.to == window.focused_block_id and os.time() - asked.at <= 1 then
       from = asked.to
     end
-    local to = move_focus(view, from, args.direction)
+    local to
+    to, err = move_focus(view, from, args.direction)
+    if err then
+      error(err)
+    end
     if to then
-      asked = { from = block_id, to = to }
+      asked = { from = block_id, to = to, at = os.time() }
     end
   end,
 })
@@ -251,14 +271,14 @@ rex.action({
 ------------------------------------------------------------------------
 -- ctrl+h/j/k/l go to the program instead when it navigates by itself:
 -- nvim/vim/view/fzf (their own splits and lists; nvim leaves at a split edge
--- through navigate_pane), or tmux (a desk attached inside a Rex tab, whose
--- own bindings take over). This holds in a floating pane too.
+-- through navigate_pane), or tmux or herdr (a multiplexer running inside a
+-- Rex tab, whose own bindings take over). This holds in a floating pane too.
 
 -- The names the tmux binding matches:
 -- (\S+/)?g?\.?(view|l?n?vim?x?|fzf)(diff)?(-wrapped)?
 local function navigates_itself(command)
   local name = (command:match("([^/]+)$") or command):lower()
-  if name == "tmux" then
+  if name == "tmux" or name == "herdr" then
     return true
   end
   name = name:gsub("%-wrapped$", ""):gsub("diff$", ""):gsub("^g?%.?", "")
@@ -311,7 +331,11 @@ function M.key(direction)
     if not block_id or foreground_navigates_itself(block_id) then
       return false
     end
-    move_focus(rex.session.view({}), block_id, direction)
+    -- A failed Rex call leaves focus where it is; the key is still taken.
+    local view = rex.session.view({})
+    if view then
+      move_focus(view, block_id, direction)
+    end
     return true
   end
 end

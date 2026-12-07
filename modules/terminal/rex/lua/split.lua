@@ -5,6 +5,7 @@
 -- Settings > Interface > Splits & Focus > Autobalance splits, which is on by
 -- default.
 
+local navigate = require("navigate")
 local terminal = require("terminal")
 
 rex.action({
@@ -23,13 +24,21 @@ rex.action({
     if cwd then
       block.options = { cwd = cwd }
     end
-    local r = rex.session.new_split({
+    local r, err = rex.session.new_split({
       anchor_id = anchor,
       direction = args.direction,
       side = "after",
       layout = { block = block },
       focus = true,
     })
-    return r and r.block_ids and r.block_ids[1]
+    if not r then
+      error(err)
+    end
+    -- The new pane counts as used last, as in tmux, for ctrl+h/j/k/l.
+    local new = r.block_ids and r.block_ids[1]
+    if new then
+      navigate.touch(new)
+    end
+    return new
   end,
 })

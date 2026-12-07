@@ -11,10 +11,11 @@ function M.process(block_id)
 end
 
 -- The pane's current directory, as tmux's #{pane_current_path}: the
--- foreground program's, else, when that can't be read, the nearest
--- parent's, which is the shell's. With neither (a pipeline whose first
--- command has exited) it is unknown, as #{pane_current_path} is then empty
--- in tmux too.
+-- foreground program's. Where tmux then gives nothing, because that can't
+-- be read, this falls back to the nearest parent whose directory can, most
+-- often the shell. With neither (a pipeline whose first command has exited)
+-- it is unknown, and the new pane starts in Rex's default, the home
+-- directory, where tmux uses the session's start directory.
 function M.cwd(block_id)
   local info = M.process(block_id)
   if not info then

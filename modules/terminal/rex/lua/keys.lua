@@ -4,8 +4,8 @@
 local navigate = require("navigate")
 
 -- ctrl+h/j/k/l: move between panes without a prefix, like vim-tmux-navigator,
--- following tmux's select-pane (navigate.lua). The key goes to nvim, fzf or
--- tmux instead when one of them is in front.
+-- following tmux's select-pane (navigate.lua). The key goes to nvim, fzf, tmux
+-- or herdr instead when one of them is in front.
 for key, direction in pairs({ h = "left", j = "down", k = "up", l = "right" }) do
   rex.bind("ctrl+" .. key, navigate.key(direction))
 end
