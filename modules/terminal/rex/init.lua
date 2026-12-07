@@ -239,84 +239,15 @@ rex.bind("ctrl+a>ctrl+a", "pane.send_key", { key = "ctrl+a" })
 -- ctrl+a | and ctrl+a -: split like tmux
 ------------------------------------------------------------------------
 -- The new pane starts in the current pane's directory and takes focus, as
--- tmux's `split-window -c "#{pane_current_path}"` does. Then, like
--- tmux-split-even in modules/terminal/tmux, its siblings are evened out when
--- there are 3 or more. Rex nests splits two at a time, so the siblings are
--- the run of same-direction splits around the new pane, each subtree hanging
--- off that run counting as one. Rex can't run Lua when a pane closes, so
--- unlike tmux the remaining siblings are not evened out then.
-
--- Siblings below a node: a split in the same direction is part of the run.
-local function siblings(node, direction)
-  if node.split and node.split.direction == direction then
-    return siblings(node.split.before, direction) + siblings(node.split.after, direction)
-  end
-  return 1
-end
-
-local function first_block(node)
-  while node.split do
-    node = node.split.before
-  end
-  return node.block_id
-end
-
--- Give every sibling of the run under node an equal share.
-local function even_run(node, direction)
-  if not (node.split and node.split.direction == direction) then
-    return
-  end
-  local before, after = node.split.before, node.split.after
-  local n = siblings(before, direction)
-  -- Any block on each side names the split between them.
-  rex.session.resize_pane({
-    before_block_id = first_block(before),
-    after_block_id = first_block(after),
-    direction = direction,
-    ratio = n / (n + siblings(after, direction)),
-  })
-  even_run(before, direction)
-  even_run(after, direction)
-end
-
--- The splits from node down to block_id's parent.
-local function path_to(node, block_id, path)
-  if node.block_id then
-    return node.block_id == block_id
-  end
-  if not node.split then
-    return false
-  end
-  path[#path + 1] = node
-  if path_to(node.split.before, block_id, path) or path_to(node.split.after, block_id, path) then
-    return true
-  end
-  path[#path] = nil
-  return false
-end
-
-local function even_siblings(block_id, direction)
-  local _, layer = locate(rex.session.view({}), block_id)
-  local path = {}
-  if not (layer and path_to(layer.layout or {}, block_id, path)) then
-    return
-  end
-  local top = #path
-  if top == 0 or path[top].split.direction ~= direction then
-    return
-  end
-  while top > 1 and path[top - 1].split.direction == direction do
-    top = top - 1
-  end
-  if siblings(path[top], direction) >= 3 then
-    even_run(path[top], direction)
-  end
-end
-
+-- tmux's `split-window -c "#{pane_current_path}"` does. Evening out the
+-- panes afterwards, and again when one closes (tmux-split-even and the
+-- after-kill-pane hook in modules/terminal/tmux), is left to Rex's own
+-- Settings > Interface > Splits & Focus > Autobalance splits, which is on by
+-- default.
 rex.action({
-  name = "split_pane_even",
-  title = "Split Pane Like tmux",
-  description = "Split in the current directory, then even out the new pane's siblings.",
+  name = "split_pane_here",
+  title = "Split Pane in This Directory",
+  description = "Split the pane, starting the new one in the current pane's directory.",
   -- horizontal: side by side (tmux split-window -h); vertical: one above the other.
   args = { direction = "string", block_id = "string?" },
   run = function(ctx, args)
@@ -337,13 +268,9 @@ rex.action({
       layout = { block = block },
       focus = true,
     })
-    local new = r and r.block_ids and r.block_ids[1]
-    if new then
-      even_siblings(new, args.direction)
-    end
-    return new
+    return r and r.block_ids and r.block_ids[1]
   end,
 })
 
-rex.bind("ctrl+a>shift+\\", "split_pane_even", { direction = "horizontal" })
-rex.bind("ctrl+a>-", "split_pane_even", { direction = "vertical" })
+rex.bind("ctrl+a>shift+\\", "split_pane_here", { direction = "horizontal" })
+rex.bind("ctrl+a>-", "split_pane_here", { direction = "vertical" })
