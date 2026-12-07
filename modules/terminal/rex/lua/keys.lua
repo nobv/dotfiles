@@ -1,0 +1,24 @@
+-- Every key binding, laid out like tmux's (modules/terminal/tmux). What each
+-- one runs lives in the file it names.
+
+local navigate = require("navigate")
+
+-- ctrl+h/j/k/l: move between panes without a prefix, like vim-tmux-navigator.
+-- The key goes to nvim, fzf or tmux instead when one of them is in front
+-- (navigate.lua).
+for key, direction in pairs({ h = "left", j = "down", k = "up", l = "right" }) do
+  rex.bind("ctrl+" .. key, navigate.key(direction))
+end
+
+-- ctrl+a is the prefix, as in tmux. It now starts a key sequence, so press it
+-- twice to send one to the program (tmux's send-prefix), e.g. for the shell's
+-- beginning-of-line or the prefix of a tmux attached inside a Rex tab.
+rex.bind("ctrl+a>ctrl+a", "pane.send_key", { key = "ctrl+a" })
+
+-- ctrl+a | and ctrl+a -: split side by side, or one above the other
+-- (split.lua).
+rex.bind("ctrl+a>shift+\\", "split_pane_here", { direction = "horizontal" })
+rex.bind("ctrl+a>-", "split_pane_here", { direction = "vertical" })
+
+-- ctrl+a x: close the pane after asking (close.lua).
+rex.bind("ctrl+a>x", "close_pane_confirm")

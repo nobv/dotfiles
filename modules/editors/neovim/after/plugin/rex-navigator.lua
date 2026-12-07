@@ -1,10 +1,10 @@
 -- Inside Rex, let <C-h/j/k/l> leave Neovim at a split edge, as
 -- vim-tmux-navigator does inside tmux. Rex hands these keys to nvim
--- (modules/terminal/rex/init.lua), so nvim moves between its own splits and
--- asks Rex to move focus when no split lies that way, through the same
--- navigate_pane action that ctrl+h/j/k/l use (so it wraps at the edge and
--- leaves a floating pane the same way). Inside tmux (also when tmux runs in
--- a Rex tab) vim-tmux-navigator's own mappings stay in charge.
+-- (modules/terminal/rex/lua/navigate.lua), so nvim moves between its own
+-- splits and asks Rex to move focus when no split lies that way, through the
+-- navigate_pane action. It moves focus the same way Rex's ctrl+h/j/k/l do
+-- (wrapping at the edge and leaving a floating pane). Inside tmux (also when
+-- tmux runs in a Rex tab) vim-tmux-navigator's own mappings stay in charge.
 if vim.env.TMUX or not vim.env.REX_BLOCK or vim.fn.executable("rex") == 0 then
   return
 end

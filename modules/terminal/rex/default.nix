@@ -23,11 +23,18 @@ in
     };
 
     # Out-of-store so edits apply with `rex config reload`, no rebuild needed.
+    # init.lua only loads lua/, which Rex finds beside the init.lua link, so
+    # both are linked. ~/.config/rex itself stays a real directory: Rex writes
+    # files of its own there (`rex terminfo setup`).
     home-manager.users.${username} =
       { config, ... }:
       {
-        home.file.".config/rex/init.lua".source =
-          config.lib.file.mkOutOfStoreSymlink "${dotfilesPath}/modules/terminal/rex/init.lua";
+        xdg.configFile = {
+          "rex/init.lua".source =
+            config.lib.file.mkOutOfStoreSymlink "${dotfilesPath}/modules/terminal/rex/init.lua";
+
+          "rex/lua".source = config.lib.file.mkOutOfStoreSymlink "${dotfilesPath}/modules/terminal/rex/lua";
+        };
       };
   };
 }
