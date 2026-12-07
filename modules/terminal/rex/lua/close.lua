@@ -1,7 +1,9 @@
 -- Closing a pane after asking, like tmux's
 -- `confirm-before -p "kill-pane #P? (y/n)" kill-pane`. The question shows in
--- the command palette: type y or n to narrow it, then Enter. Escape cancels.
--- Focus then returns to the pane used before, as in tmux.
+-- the command palette with No first, so Enter alone keeps the pane, as in
+-- tmux: type y and Enter to close it. Escape cancels. The pane closes at
+-- once, without Rex's undo, as kill-pane does. Focus then returns to the pane
+-- used before, as in tmux.
 
 rex.action({
   name = "close_pane_confirm",
@@ -13,9 +15,9 @@ rex.action({
     if not block_id then
       return
     end
-    local answer = rex.ui.pick({ title = "Close this pane?", items = { "Yes", "No" } })
+    local answer = rex.ui.pick({ title = "Close this pane?", items = { "No", "Yes" } })
     if answer == "Yes" then
-      rex.call("block.close", { session_id = ctx.session_id, block_id = block_id, undoable = true })
+      rex.call("block.close", { session_id = ctx.session_id, block_id = block_id })
     end
   end,
 })
