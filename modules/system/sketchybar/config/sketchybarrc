@@ -187,6 +187,11 @@ sketchybar --set battery script="$PLUGIN_DIR/battery.sh" update_freq=60
 sketchybar --subscribe battery system_woke power_source_change
 
 add_pill temp right "$ICON_TEMP" "$ORANGE"
+
+add_stacked_pill disk "$ICON_DISK" "$COMMENT"
+sketchybar --set disk script="$PLUGIN_DIR/disk.sh" update_freq=60
+sketchybar --subscribe disk system_woke
+
 add_stacked_pill memory "$ICON_MEM" "$CYAN"
 add_pill cpu right "$ICON_CPU" "$GREEN"
 
