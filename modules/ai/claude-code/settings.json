@@ -26,7 +26,7 @@
     ],
     "defaultMode": "auto"
   },
-  "model": "opus[1m]",
+  "model": "sonnet[1m]",
   "enableAllProjectMcpServers": true,
   "hooks": {
     "PreToolUse": [
@@ -166,6 +166,9 @@
   "modelSettings": {
     "claude-opus-5-5": {
       "effortLevel": "xhigh"
+    },
+    "claude-sonnet-5-5": {
+      "effortLevel": "xhigh"
     }
   },
   "advisorModel": "fable",
@@ -174,5 +177,6 @@
   "editorMode": "vim",
   "autoCompactEnabled": true,
   "teammateMode": "in-process",
+  "remoteControlAtStartup": true,
   "agentPushNotifEnabled": true
 }
