@@ -66,6 +66,24 @@ local function before(a, b)
   return false
 end
 
+-- The pane step places after block_id (before it when negative) among those
+-- in its layer, in layout order and wrapping around; nil when it is alone.
+function M.neighbour(view, block_id, step)
+  local _, layer = locate(view, block_id)
+  if not layer then
+    return nil
+  end
+  local nodes = blocks_in(layer.layout or {})
+  for i, node in ipairs(nodes) do
+    if node.block_id == block_id then
+      local other = nodes[(i - 1 + step) % #nodes + 1].block_id
+      if other ~= block_id then
+        return other
+      end
+    end
+  end
+end
+
 ------------------------------------------------------------------------
 -- Where to go
 ------------------------------------------------------------------------

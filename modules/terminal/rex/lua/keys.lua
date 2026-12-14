@@ -33,6 +33,12 @@ end
 rex.bind("ctrl+a>shift+\\", "split_pane_here", { direction = "horizontal" })
 rex.bind("ctrl+a>-", "split_pane_here", { direction = "vertical" })
 
+-- ctrl+{ and ctrl+}: swap the pane with the previous or next one (swap.lua),
+-- tmux's prefix { and } without the prefix. Rex takes a key without shift
+-- applied, hence shift+[ and shift+].
+rex.bind("ctrl+shift+[", "swap_pane", { direction = "previous" })
+rex.bind("ctrl+shift+]", "swap_pane", { direction = "next" })
+
 -- ctrl+a x: close the pane after asking (close.lua).
 rex.bind("ctrl+a>x", "close_pane_confirm")
 

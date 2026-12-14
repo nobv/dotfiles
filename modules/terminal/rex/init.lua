@@ -14,4 +14,5 @@ package.path = dir .. "lua/?.lua;" .. package.path
 require("navigate")
 require("split")
 require("close")
+require("swap")
 require("keys")
