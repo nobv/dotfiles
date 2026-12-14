@@ -20,6 +20,7 @@
       chatgpt.enable = true;
       claude.enable = true;
       claude-code.enable = true;
+      claude-duet.enable = true;
       codex.enable = true;
       orca.enable = false;
       perplexity.enable = true;
