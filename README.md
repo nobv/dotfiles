@@ -70,7 +70,7 @@ Applications and tools are organized by function for intuitive management:
 - **Communication**: slack, discord, zoom, telegram, deepl
 - **Design**: figma, blender, miro
 - **Development**: docker, git, postman, xcode, aws, kubernetes, and 40+ CLI tools
-- **Editors**: vim, emacs, neovim, vscode, cursor, typora
+- **Editors**: vim, emacs, neovim, vscode, typora
 - **Languages**: python, nodejs, rust, go, and more
 - **Media**: spotify, kindle
 - **Productivity**: notion, obsidian, things3, amphetamine, and more

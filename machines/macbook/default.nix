@@ -22,6 +22,7 @@
       claude-code.enable = true;
       claude-duet.enable = true;
       codex.enable = true;
+      grok.enable = true;
       orca.enable = false;
       perplexity.enable = true;
       poe.enable = false;
@@ -126,7 +127,6 @@
     };
 
     editors = {
-      cursor.enable = false;
       emacs.enable = false;
       jetbrains.enable = false;
       neovim = {

@@ -221,12 +221,12 @@ If, while working in a worktree, the user starts an **unrelated** task:
 
 ## Module Categories
 Modules are organized by function for intuitive discovery and management:
-- `ai/`: AI applications (claude, chatgpt, perplexity, poe)
+- `ai/`: AI applications (claude, chatgpt, grok, perplexity, poe)
 - `browsers/`: Web browsers (chrome, firefox, arc, microsoft-edge)
 - `communication/`: Communication apps (slack, discord, zoom, telegram, deepl)
 - `design/`: Design and creative tools (figma, blender, miro)
 - `development/`: Development tools and CLI utilities (docker, git, postman, xcode, aws, kubernetes, etc.)
-- `editors/`: Text editors (vim, emacs, neovim, vscode, cursor, typora)
+- `editors/`: Text editors (vim, emacs, neovim, vscode, typora)
 - `languages/`: Programming language environments (python, nodejs, rust, go, etc.)
 - `media/`: Media and entertainment (spotify, kindle)
 - `productivity/`: Productivity tools (notion, obsidian, things3, amphetamine, etc.)
