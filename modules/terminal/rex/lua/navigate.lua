@@ -91,19 +91,23 @@ end
 -- nothing lies that way (ctrl+k in a single row goes to another pane), and it
 -- counts floating panes. So the target is worked out here from the layout,
 -- following tmux 3.8:
---   * From a tiled pane only tiled panes count. Focus goes to the nearest
---     pane on that side whose span overlaps this one across the move. With
---     none it wraps to the far side, and when that finds only this pane it
---     stays put.
+--   * From a tiled pane tiled panes come first. Focus goes to the nearest pane
+--     on that side whose span overlaps this one across the move. With none it
+--     wraps to the far side, and when that finds only this pane it stays put.
 --   * When several panes qualify, the one used most recently wins, as in
 --     tmux, so ctrl+h then ctrl+l comes back to the same pane. Rex can't
 --     tell a config when focus moves, so "used" here means moved to or from
 --     with these keys, or made by ctrl+a | or -; a click doesn't count.
 --     Among panes never used, the first in layout order wins, as tmux takes
 --     the first in its pane list.
---   * tmux doesn't move out of a floating pane; here focus goes to another
---     pane of the float that way, else the nearest tiled pane in that
---     direction, else the pane under the float.
+--   * tmux doesn't move into or out of a floating pane. Here the work is in
+--     them (README.md), so both ways go. Seen from the centre of this pane, the
+--     centre of the next has to lie more that way than to either side. From a
+--     floating pane focus goes to another pane of the float that way, else to
+--     the nearest float, else to the nearest tiled pane, else it stays put.
+--     From a tiled pane with no tiled one that way it goes to the nearest
+--     float, else to one centred right over it, and only then wraps. Minimized
+--     floats don't count.
 
 local AXES = {
   left = { axis = 1, sign = -1 },
@@ -142,56 +146,43 @@ local function nearest(nodes, from, direction, recent)
   return best
 end
 
--- From a floating pane with nothing of its own float that way: the nearest
--- tiled pane whose centre lies in the direction, preferring panes level with
--- it; when there is none, the pane under it.
-local function tiled_target(window, from, direction)
-  local tiled
-  for _, layer in ipairs(window.layers or {}) do
-    if layer.kind == "tiled" then
-      tiled = layer
-    end
+-- How far r's centre lies from that of `from`: along the direction, then to the
+-- side of it.
+local function offset(r, from, direction)
+  local a, sign = AXES[direction].axis, AXES[direction].sign
+  local function between(i)
+    return r[i] + r[i + 2] / 2 - from[i] - from[i + 2] / 2
   end
-  if not tiled then
-    return nil
-  end
-  local a = AXES[direction].axis
-  local p = 3 - a
-  local sign = AXES[direction].sign
-  local function centre(r, i)
-    return r[i] + r[i + 2] / 2
-  end
+  return between(a) * sign, math.abs(between(3 - a))
+end
 
-  local best, best_key
-  for _, node in ipairs(blocks_in(tiled.layout or {})) do
-    local r = node.rect
-    local ahead = (centre(r, a) - centre(from, a)) * sign
-    if ahead > EPSILON then
-      -- Gap between the facing edges; 0 when they overlap.
-      local near = sign > 0 and r[a] or r[a] + r[a + 2]
-      local edge = sign > 0 and from[a] + from[a + 2] or from[a]
-      local key = {
-        overlap(r, from, p) > EPSILON and 0 or 1,
-        math.max(0, (near - edge) * sign),
-        ahead,
-      }
-      if before(key, best_key) then
-        best, best_key = node.block_id, key
+-- Between layers panes overlap, so edges don't tell which way one lies, and
+-- `nearest` doesn't serve: this goes by the centres. Being off to the side
+-- counts double, so that in two rows of floats focus keeps to its row.
+local function ahead(nodes, from, direction)
+  local best, least
+  for _, node in ipairs(nodes) do
+    local along, aside = offset(node.rect, from, direction)
+    if along > EPSILON and along > aside - EPSILON then
+      local distance = along + 2 * aside
+      if not best or distance < least - EPSILON then
+        best, least = node.block_id, distance
       end
     end
   end
-  if best then
-    return best
-  end
+  return best
+end
 
-  local under, most = nil, 0
-  for _, node in ipairs(blocks_in(tiled.layout or {})) do
-    local area = math.max(0, overlap(node.rect, from, 1)) * math.max(0, overlap(node.rect, from, 2))
-    if area > most then
-      under, most = node.block_id, area
+-- The front pane among nodes, given from back to front, that is centred on
+-- `from` and so lies in no direction from it: a float as it opens, over the
+-- right half of a split tab.
+local function centred(nodes, from)
+  for i = #nodes, 1, -1 do
+    local along, aside = offset(nodes[i].rect, from, "right")
+    if math.abs(along) < 0.02 and aside < 0.02 then
+      return nodes[i].block_id
     end
   end
-  return under
 end
 
 -- The pane to focus when moving from block_id in direction, or nil to stay.
@@ -209,9 +200,25 @@ function M.target(view, block_id, direction, recent)
   end
   local nodes = blocks_in(layer.layout or {})
   local to = nearest(nodes, from, direction, recent)
-  if not to and layer.kind == "floating" then
-    to = tiled_target(window, from, direction)
-  elseif not to then
+
+  -- The tiled panes, and the floats showing apart from this one, from back to
+  -- front.
+  local tiled, floats = {}, {}
+  for _, other in ipairs(window.layers or {}) do
+    if other.kind == "tiled" then
+      blocks_in(other.layout or {}, tiled)
+    elseif other ~= layer and other.state ~= "minimized" then
+      blocks_in(other.layout or {}, floats)
+    end
+  end
+
+  to = to or ahead(floats, from, direction)
+  if layer.kind == "floating" then
+    to = to or ahead(tiled, from, direction)
+  else
+    to = to or centred(floats, from)
+  end
+  if not to and layer.kind ~= "floating" then
     -- Wrap: look from just beyond the opposite edge of the window.
     local a, sign = AXES[direction].axis, AXES[direction].sign
     local far = { from[1], from[2], from[3], from[4] }
@@ -233,7 +240,15 @@ local function move_focus(view, block_id, direction)
   if not to then
     return nil
   end
-  local ok, err = rex.session.focus_block({ block_id = to })
+  -- A float comes to the front with focus, or it could stay hidden.
+  local _, layer = locate(view, to)
+  local ok, err
+  if layer.kind == "floating" then
+    ok, err = rex.session.set_layer_state({ layer_id = layer.layer_id, state = "normal", focus = true })
+  end
+  if not err then
+    ok, err = rex.session.focus_block({ block_id = to })
+  end
   if not ok then
     return nil, err
   end

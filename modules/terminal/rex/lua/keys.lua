@@ -45,3 +45,11 @@ rex.bind("ctrl+a>x", "close_pane_confirm")
 -- ctrl+a z: zoom the pane to fill the window, or back (tmux's resize-pane -Z).
 -- As in tmux, moving to another pane while zoomed unzooms.
 rex.bind("ctrl+a>z", "pane.zoom")
+
+-- ctrl+a w: show one of the project's agents, or start another in a floating
+-- pane (agents.lua).
+rex.bind("ctrl+a>w", "open_agent")
+
+-- ctrl+a f: minimize every floating pane of the tab, or bring them all back.
+-- Rex's own alt+shift+cmd+enter, within reach of the prefix.
+rex.bind("ctrl+a>f", "pane.minimize_all_floating")
