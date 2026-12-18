@@ -38,6 +38,16 @@ local function worktrees(cwd)
   return trees
 end
 
+-- Whether a directory is still there. A program stays in the directory it was
+-- started in when that is removed, and the system goes on giving its path.
+local function exists(dir)
+  local f = io.open(dir)
+  if f then
+    f:close()
+  end
+  return f ~= nil
+end
+
 -- The worktree a directory is in. The longest path wins, as one worktree can
 -- lie inside another's directory.
 local function tree_of(trees, cwd)
@@ -90,6 +100,42 @@ local function each_pane(view, f)
       end
     end
   end
+end
+
+-- The tab a pane is in.
+local function window_of(view, block_id)
+  local found
+  each_pane(view, function(window, _, block)
+    if block.block_id == block_id then
+      found = window
+    end
+  end)
+  return found
+end
+
+-- The worktrees of the project a pane in cwd, in the tab window, belongs to.
+-- Git can't run in a directory that has been removed, as happens to an agent
+-- that removes the worktree it was started in. The tab's other panes tell the
+-- project then, since a tab is one project.
+local function project(view, window, cwd)
+  if exists(cwd) then
+    return worktrees(cwd)
+  end
+  local trees
+  each_pane(view, function(w, _, block)
+    if trees or not window or w.window_id ~= window.window_id then
+      return
+    end
+    local dir = terminal.cwd(block.block_id)
+    if dir and exists(dir) then
+      local ok, found = pcall(worktrees, dir)
+      trees = ok and found or nil
+    end
+  end)
+  if not trees then
+    error("This pane's directory has been removed, and no other pane of the tab is in a repository: " .. cwd, 0)
+  end
+  return trees
 end
 
 -- Brings a pane to the front, out of its capsule if it is minimized.
@@ -164,12 +210,7 @@ exec /bin/zsh -l
 -- worktree path, or in a new one when that is nil. main is the repository's main
 -- checkout.
 local function start(block_id, main, name, path)
-  local window
-  each_pane(session_view(), function(w, _, block)
-    if block.block_id == block_id then
-      window = w
-    end
-  end)
+  local window = window_of(session_view(), block_id)
   if not window then
     error("The pane this started from has closed.", 0)
   end
@@ -224,19 +265,33 @@ rex.action({
       error("This pane's directory can't be read.", 0)
     end
 
-    local trees = worktrees(cwd)
     local view = session_view()
+    local tab = window_of(view, here)
+    local trees = project(view, tab, cwd)
+    -- Where workmux keeps the project's worktrees.
+    local beside = trees[1].path .. "__worktrees/"
     local items, elsewhere, busy, current = {}, {}, {}, nil
+    -- Whether an agent's directory has been removed. Which worktree it works in
+    -- since can't be told, so none is sure to be free.
+    local lost = false
     each_pane(view, function(window, _, block)
       local state = state_of(block.block_id)
       local dir = state and terminal.cwd(block.block_id)
       local tree = dir and tree_of(trees, dir)
-      if tree then
-        busy[tree.path] = true
+      local removed = dir
+        and not tree
+        and (tab and window.window_id == tab.window_id or dir:sub(1, #beside) == beside)
+        and not exists(dir)
+      if tree or removed then
+        if tree then
+          busy[tree.path] = true
+        else
+          lost = true
+        end
         local item = {
           id = block.block_id,
-          title = name_of(block) or tree.branch,
-          subtitle = tree.branch,
+          title = name_of(block) or tree and tree.branch or "Agent",
+          subtitle = tree and tree.branch or "⚠ its directory was removed; may work in any worktree",
           icon = "terminal",
           detail = state,
         }
@@ -259,7 +314,7 @@ rex.action({
     for i, tree in ipairs(trees) do
       if i > 1 and not busy[tree.path] then
         idle[tree.path] = tree
-        items[#items + 1] = { id = tree.path, title = tree.branch, icon = "branch", detail = "no agent" }
+        items[#items + 1] = { id = tree.path, title = tree.branch, icon = "branch", detail = lost and "agent?" or "no agent" }
       end
     end
 

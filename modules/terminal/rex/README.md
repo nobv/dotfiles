@@ -51,6 +51,11 @@ the tab closes its floating panes too.
   `origin/main`, so uncommitted files of the main checkout aren't there.
 - Worktrees without an agent come last, by branch. Picking one starts an agent
   there.
+- An agent whose directory was removed, as when it removes the worktree it was
+  started in, is listed with a ⚠. Which worktree it works in now can't be told, so
+  those without a known agent show `agent?` instead of `no agent`: look at that
+  pane before starting another there. To clear it, quit the agent, `cd` to the
+  worktree and start it again.
 - A new pane opens at the size and place Rex's Float Pane gives a pane on the
   right half of the tab, a little further left and down when another is there
   already. The others stay as they are.
