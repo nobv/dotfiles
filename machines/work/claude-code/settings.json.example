@@ -111,7 +111,8 @@
     "crit@crit": true,
     "claude-mem@thedotmack": true,
     "workmux-status@workmux": true,
-    "git-surgeon@git-surgeon": true
+    "git-surgeon@git-surgeon": true,
+    "den@den": true
   },
   "extraKnownMarketplaces": {
     "crit": {
@@ -136,6 +137,12 @@
       "source": {
         "source": "github",
         "repo": "raine/git-surgeon"
+      }
+    },
+    "den": {
+      "source": {
+        "source": "github",
+        "repo": "nobv/den"
       }
     }
   },
