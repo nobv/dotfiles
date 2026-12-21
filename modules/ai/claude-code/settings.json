@@ -127,7 +127,8 @@
     "pyright-lsp@claude-plugins-official": true,
     "codex@openai-codex": true,
     "workmux-status@workmux": true,
-    "git-surgeon@git-surgeon": true
+    "git-surgeon@git-surgeon": true,
+    "den@den": true
   },
   "extraKnownMarketplaces": {
     "crit": {
@@ -158,6 +159,12 @@
       "source": {
         "source": "github",
         "repo": "raine/git-surgeon"
+      }
+    },
+    "den": {
+      "source": {
+        "source": "github",
+        "repo": "nobv/den"
       }
     }
   },
