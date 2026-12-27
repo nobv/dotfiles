@@ -26,7 +26,7 @@
     ],
     "defaultMode": "auto"
   },
-  "model": "sonnet[1m]",
+  "model": "opus",
   "enableAllProjectMcpServers": true,
   "hooks": {
     "PreToolUse": [
@@ -176,9 +176,11 @@
     },
     "claude-sonnet-5-5": {
       "effortLevel": "xhigh"
+    },
+    "claude-opus-5-6": {
+      "effortLevel": "xhigh"
     }
   },
-  "advisorModel": "fable",
   "tui": "fullscreen",
   "theme": "dark",
   "editorMode": "vim",
