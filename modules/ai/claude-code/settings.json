@@ -27,7 +27,7 @@
     "defaultMode": "auto"
   },
   "model": "opus",
-  "enableAllProjectMcpServers": true,
+  "cleanupPeriodDays": 90,
   "hooks": {
     "PreToolUse": [
       {
