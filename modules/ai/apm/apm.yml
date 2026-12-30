@@ -10,7 +10,6 @@ targets:
 
 dependencies:
   apm:
-    - anthropics/skills#f458cee
     - currents-dev/playwright-best-practices-skill#ef329e7
     - shadcn-ui/ui/skills/shadcn#731e6dd
     - vercel-labs/agent-skills/skills/react-best-practices#7defe2d
